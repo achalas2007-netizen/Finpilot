@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinOps Autopilot — Intelligent Cloud Cost Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+  :root {
+    --bg: #050a0e;
+    --surface: #0b1219;
+    --card: #0f1923;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5a0;
+    --accent2: #0094ff;
+    --accent3: #ff6b35;
+    --text: #e8f0f7;
+    --muted: #5a7080;
+    --danger: #ff4757;
+    --warn: #ffa502;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* DOT GRID CANVAS */
+  #dot-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 18px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(5,10,14,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--accent); }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    gap: 36px;
+  }
+
+  nav ul a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  nav ul a:hover { color: var(--accent); }
+
+  .nav-cta {
+    background: var(--accent);
+    color: #000 !important;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-weight: 600 !important;
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 120px 40px 80px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 100px;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(42px, 6vw, 86px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.4s forwards;
+  }
+
+  h1 .grad {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 48px;
+    font-weight: 300;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.6s forwards;
+  }
+
+  .hero-btns {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.8s forwards;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    padding: 14px 32px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,229,160,0.3);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    padding: 14px 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-weight: 500;
+    font-size: 15px;
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .btn-outline:hover {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.05);
+  }
+
+  /* STAT BAR */
+  .stat-bar {
+    display: flex;
+    gap: 0;
+    margin-top: 80px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 800px;
+    width: 100%;
+    opacity: 0;
+    animation: fadeUp 0.9s 1s forwards;
+  }
+
+  .stat-item {
+    flex: 1;
+    padding: 28px 24px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+    background: rgba(15,25,35,0.6);
+  }
+
+  .stat-item:last-child { border-right: none; }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 4px;
+  }
+
+  /* SECTION COMMON */
+  .section-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 100px 40px;
+  }
+
+  .section-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 60px;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.7s cubic-bezier(.22,1,.36,1), transform 0.7s cubic-bezier(.22,1,.36,1);
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* TREE SECTION */
+  #trees {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tree-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-top: 20px;
+  }
+
+  .tree-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tree-card.bad { border-color: rgba(255,71,87,0.2); }
+  .tree-card.good { border-color: rgba(0,229,160,0.2); }
+
+  .tree-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .tree-card.bad::before { background: var(--danger); }
+  .tree-card.good::before { background: var(--accent); }
+
+  .tree-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .tree-card.bad .tree-label { color: var(--danger); }
+  .tree-card.good .tree-label { color: var(--accent); }
+
+  .tree-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .tree-canvas-wrap {
+    position: relative;
+    height: 300px;
+  }
+
+  .tree-canvas-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .tree-loss-badge {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 8px 20px;
+    border-radius: 100px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .tree-card.bad .tree-loss-badge {
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.3);
+    color: var(--danger);
+  }
+
+  .tree-card.good .tree-loss-badge {
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--accent);
+  }
+
+  /* CHARTS SECTION */
+  #charts { background: var(--bg); }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .chart-card:hover {
+    border-color: rgba(0,229,160,0.2);
+    transform: translateY(-4px);
+  }
+
+  .chart-card.wide {
+    grid-column: span 2;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .chart-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 100px;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+  }
+
+  .chart-badge.warn {
+    background: rgba(255,165,2,0.1);
+    color: var(--warn);
+    border-color: rgba(255,165,2,0.2);
+  }
+
+  canvas.chart { max-height: 220px; }
+
+  /* GREENOPS SECTION */
+  #greenops {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .greenops-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .green-card {
+    background: var(--card);
+    border: 1px solid rgba(0,229,160,0.12);
+    border-radius: 14px;
+    padding: 28px;
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .green-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 60px rgba(0,229,160,0.08);
+  }
+
+  .green-icon {
+    width: 56px; height: 56px;
+    background: rgba(0,229,160,0.1);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+    font-size: 26px;
+  }
+
+  .green-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .green-unit {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .green-label {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* HOW IT WORKS */
+  #how {
+    background: var(--bg);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 24px;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+
+  .step-card:hover { border-color: rgba(0,148,255,0.3); }
+
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    color: rgba(0,229,160,0.08);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+
+  .step-icon {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .step-text {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* EMAIL DEMO */
+  #email-demo {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .email-mockup {
+    background: #0a0f14;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    max-width: 680px;
+    margin: 0 auto;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+  }
+
+  .email-topbar {
+    background: #0f1923;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dot { width:12px; height:12px; border-radius:50%; }
+  .dot.r { background:#ff5f57; }
+  .dot.y { background:#ffbd2e; }
+  .dot.g { background:#28c840; }
+
+  .email-chrome-title {
+    margin-left: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .email-body {
+    padding: 36px 40px;
+  }
+
+  .email-from {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .email-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    color: #000;
+  }
+
+  .email-meta { flex: 1; }
+  .email-sender { font-weight: 600; font-size: 14px; }
+  .email-time { font-size: 12px; color: var(--muted); }
+
+  .email-subject {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+
+  .email-content {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 28px;
+  }
+
+  .email-alert-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .email-alert {
+    flex: 1;
+    padding: 16px;
+    border-radius: 10px;
+    border-left: 3px solid;
+  }
+
+  .email-alert.danger {
+    background: rgba(255,71,87,0.07);
+    border-color: var(--danger);
+  }
+
+  .email-alert.success {
+    background: rgba(0,229,160,0.07);
+    border-color: var(--accent);
+  }
+
+  .email-alert-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .email-alert.danger .email-alert-title { color: var(--danger); }
+  .email-alert.success .email-alert-title { color: var(--accent); }
+
+  .email-alert-text {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .email-savings-box {
+    background: rgba(0,229,160,0.06);
+    border: 1px solid rgba(0,229,160,0.15);
+    border-radius: 12px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .email-savings-label { font-size: 13px; color: var(--muted); }
+  .email-savings-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .email-cta {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  /* CLOUD LOGOS */
+  .cloud-logos {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 60px;
+    justify-content: center;
+  }
+
+  .cloud-logo {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .cloud-logo:hover { border-color: var(--accent2); color: var(--text); }
+  .cloud-logo span { font-size: 20px; }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 60px 60px 40px;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .footer-logo span { color: var(--accent); }
+
+  .footer-text {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 32px;
+  }
+
+  .footer-bottom {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* SIMULATED LOSS SECTION */
+  #simulation {
+    background: var(--bg);
+  }
+
+  .sim-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .sim-controls label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+
+  .sim-controls label:first-child { margin-top: 0; }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 4px;
+  }
+
+  .sim-val {
+    display: inline-block;
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 2px 10px;
+    border-radius: 100px;
+    margin-left: 10px;
+  }
+
+  .sim-result {
+    background: #0a0f14;
+    border-radius: 12px;
+    padding: 28px;
+  }
+
+  .sim-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .sim-row:last-child { border-bottom: none; }
+
+  .sim-row-label { color: var(--muted); }
+
+  .sim-total {
+    margin-top: 20px;
+    background: rgba(255,71,87,0.07);
+    border: 1px solid rgba(255,71,87,0.2);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .sim-total-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+  .sim-total-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--danger);
+  }
+
+  .sim-saved {
+    margin-top: 12px;
+    background: rgba(0,229,160,0.07);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .sim-saved-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+  .sim-saved-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(30px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50% { opacity:0.4; }
+  }
+
+  @keyframes floatLeaf {
+    0% { transform: translateY(0) translateX(0) rotate(0deg); opacity:1; }
+    100% { transform: translateY(280px) translateX(var(--drift)) rotate(var(--spin)); opacity:0; }
+  }
+
+  /* LEAF STYLES */
+  .leaf {
+    position: absolute;
+    width: 12px; height: 16px;
+    border-radius: 0 70% 70% 0;
+    animation: floatLeaf var(--dur) var(--delay) ease-in infinite;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- INTERACTIVE DOT GRID -->
+<canvas id="dot-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">FinOps<span>AI</span></div>
+  <ul>
+    <li><a href="#trees">Impact</a></li>
+    <li><a href="#charts">Analytics</a></li>
+    <li><a href="#greenops">GreenOps</a></li>
+    <li><a href="#simulation">Simulate</a></li>
+    <li><a href="#email-demo" class="nav-cta">See Report</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge">PS3 — FinOps Autopilot</div>
+  <h1>Stop paying for<br>clouds that <span class="grad">sleep.</span></h1>
+  <p class="hero-sub">Real-time behavioural intelligence that detects idle cloud spend across AWS, Azure and GCP — and kills waste automatically before your bill arrives.</p>
+  <div class="hero-btns">
+    <a href="#simulation" class="btn-primary">Simulate Your Loss</a>
+    <a href="#charts" class="btn-outline">View Analytics</a>
+  </div>
+  <div class="stat-bar">
+    <div class="stat-item">
+      <span class="stat-num" id="counter1">0</span>
+      <span class="stat-label">Avg monthly savings</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="counter2">0</span>
+      <span class="stat-label">Waste detected per week</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="counter3">0</span>
+      <span class="stat-label">CO₂ reduced (kg/mo)</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num" id="counter4">0</span>
+      <span class="stat-label">Actions auto-executed</span>
+    </div>
+  </div>
+  <div class="cloud-logos reveal reveal-delay-4">
+    <div class="cloud-logo"><span>☁</span> Amazon Web Services</div>
+    <div class="cloud-logo"><span>☁</span> Microsoft Azure</div>
+    <div class="cloud-logo"><span>☁</span> Google Cloud Platform</div>
+  </div>
+</section>
+
+<!-- TREE COMPARISON -->
+<section id="trees">
+  <div class="section-inner">
+    <span class="section-tag reveal">Visual Impact</span>
+    <h2 class="section-title reveal">Every falling leaf is a dollar lost</h2>
+    <p class="section-sub reveal">Without AI optimisation, idle servers silently drain your budget — like a tree shedding leaves you never notice until winter.</p>
+    <div class="tree-container">
+      <div class="tree-card bad reveal reveal-delay-1">
+        <div class="tree-label">Without FinOps AI</div>
+        <div class="tree-desc">Idle servers running 24/7 — wasteful spend, undetected</div>
+        <div class="tree-canvas-wrap">
+          <canvas id="tree-bad"></canvas>
+        </div>
+        <span class="tree-loss-badge">$4,200 wasted this month</span>
+      </div>
+      <div class="tree-card good reveal reveal-delay-2">
+        <div class="tree-label">With FinOps AI</div>
+        <div class="tree-desc">Optimised cloud — auto-remediation keeps spend lean</div>
+        <div class="tree-canvas-wrap">
+          <canvas id="tree-good"></canvas>
+        </div>
+        <span class="tree-loss-badge">Only $340 residual loss</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHARTS -->
+<section id="charts">
+  <div class="section-inner">
+    <span class="section-tag reveal">Savings Analytics</span>
+    <h2 class="section-title reveal">Service-by-service breakdown</h2>
+    <p class="section-sub reveal">Real-time cost intelligence across every AWS, Azure and GCP service you run — with before/after comparison.</p>
+    <div class="charts-grid">
+      <div class="chart-card reveal reveal-delay-1">
+        <div class="chart-header">
+          <span class="chart-title">AWS Service Savings</span>
+          <span class="chart-badge">↑ 68% optimised</span>
+        </div>
+        <canvas id="chart1" class="chart"></canvas>
+      </div>
+      <div class="chart-card reveal reveal-delay-2">
+        <div class="chart-header">
+          <span class="chart-title">Weekly Cost Trend</span>
+          <span class="chart-badge warn">Before vs After</span>
+        </div>
+        <canvas id="chart2" class="chart"></canvas>
+      </div>
+      <div class="chart-card wide reveal reveal-delay-3">
+        <div class="chart-header">
+          <span class="chart-title">Multi-Cloud Waste Heatmap — Monthly</span>
+          <span class="chart-badge">Live monitoring</span>
+        </div>
+        <canvas id="chart3" class="chart" style="max-height:200px;"></canvas>
+      </div>
+      <div class="chart-card reveal reveal-delay-1">
+        <div class="chart-header">
+          <span class="chart-title">Behavioural Anomaly Types</span>
+          <span class="chart-badge">Classified by AI</span>
+        </div>
+        <canvas id="chart4" class="chart"></canvas>
+      </div>
+      <div class="chart-card reveal reveal-delay-2">
+        <div class="chart-header">
+          <span class="chart-title">Savings Reinvested</span>
+          <span class="chart-badge">Compounding ROI</span>
+        </div>
+        <canvas id="chart5" class="chart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GREENOPS -->
+<section id="greenops">
+  <div class="section-inner">
+    <span class="section-tag reveal">GreenOps</span>
+    <h2 class="section-title reveal">Save money.<br>Save the planet.</h2>
+    <p class="section-sub reveal">Idle cloud servers consume real electricity. Every watt saved reduces your carbon footprint — FinOps AI tracks both dimensions simultaneously.</p>
+    <div class="greenops-grid">
+      <div class="green-card reveal reveal-delay-1">
+        <div class="green-icon">🌱</div>
+        <span class="green-num">2.4T</span>
+        <div class="green-unit">kg CO₂ saved / year</div>
+        <div class="green-label">Equivalent to planting 110 trees</div>
+      </div>
+      <div class="green-card reveal reveal-delay-2">
+        <div class="green-icon">⚡</div>
+        <span class="green-num">18.6K</span>
+        <div class="green-unit">kWh energy recovered</div>
+        <div class="green-label">By shutting idle EC2, VMs, Cloud Run</div>
+      </div>
+      <div class="green-card reveal reveal-delay-3">
+        <div class="green-icon">💧</div>
+        <span class="green-num">340K</span>
+        <div class="green-unit">litres cooling water saved</div>
+        <div class="green-label">Reduced data centre thermal load</div>
+      </div>
+      <div class="green-card reveal reveal-delay-1">
+        <div class="green-icon">🏭</div>
+        <span class="green-num">92%</span>
+        <div class="green-unit">idle resource elimination</div>
+        <div class="green-label">Servers powered down during off-hours</div>
+      </div>
+      <div class="green-card reveal reveal-delay-2">
+        <div class="green-icon">📊</div>
+        <span class="green-num">A+</span>
+        <div class="green-unit">ESG cloud rating</div>
+        <div class="green-label">Qualify for green cloud certifications</div>
+      </div>
+      <div class="green-card reveal reveal-delay-3">
+        <div class="green-icon">🌍</div>
+        <span class="green-num">Zero</span>
+        <div class="green-unit">unaccounted carbon emissions</div>
+        <div class="green-label">Full per-service CO₂ attribution</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <span class="section-tag reveal">How It Works</span>
+    <h2 class="section-title reveal">Detect. Explain. Fix. Reinvest.</h2>
+    <p class="section-sub reveal">A four-step closed feedback loop running every hour — not every month.</p>
+    <div class="steps">
+      <div class="step-card reveal reveal-delay-1">
+        <div class="step-num">01</div>
+        <div class="step-icon">📡</div>
+        <div class="step-title">Ingest signals</div>
+        <div class="step-text">CloudWatch, Azure Monitor and GCP Metrics feed hourly cost and usage data into the detection engine.</div>
+      </div>
+      <div class="step-card reveal reveal-delay-2">
+        <div class="step-num">02</div>
+        <div class="step-icon">🧠</div>
+        <div class="step-title">Classify behaviour</div>
+        <div class="step-text">ML classifier identifies idle resources, retry storms, orphaned volumes and unused reserved capacity.</div>
+      </div>
+      <div class="step-card reveal reveal-delay-3">
+        <div class="step-num">03</div>
+        <div class="step-icon">⚡</div>
+        <div class="step-title">Auto-remediate</div>
+        <div class="step-text">High-confidence actions execute automatically. Low-confidence actions route to Slack for one-click approval.</div>
+      </div>
+      <div class="step-card reveal reveal-delay-4">
+        <div class="step-num">04</div>
+        <div class="step-icon">♻</div>
+        <div class="step-title">Reinvest savings</div>
+        <div class="step-text">Recovered budget is reallocated to Reserved Instances, improving long-term unit economics automatically.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATION -->
+<section id="simulation">
+  <div class="section-inner">
+    <span class="section-tag reveal">Loss Simulator</span>
+    <h2 class="section-title reveal">Calculate your unoptimised spend</h2>
+    <p class="section-sub reveal">Adjust your cloud footprint to see how much you are silently losing — and how much FinOps AI would recover.</p>
+    <div class="sim-container reveal">
+      <div class="sim-controls">
+        <label>EC2 idle hours/week <span class="sim-val" id="v1">40</span></label>
+        <input type="range" class="sim-slider" id="s1" min="0" max="168" value="40">
+        <label>Unattached EBS volumes <span class="sim-val" id="v2">8</span></label>
+        <input type="range" class="sim-slider" id="s2" min="0" max="50" value="8">
+        <label>Lambda retry events/day <span class="sim-val" id="v3">500</span></label>
+        <input type="range" class="sim-slider" id="s3" min="0" max="5000" value="500">
+        <label>Idle RDS instances <span class="sim-val" id="v4">3</span></label>
+        <input type="range" class="sim-slider" id="s4" min="0" max="20" value="3">
+        <label>Over-provisioned S3 (GB) <span class="sim-val" id="v5">200</span></label>
+        <input type="range" class="sim-slider" id="s5" min="0" max="2000" value="200">
+      </div>
+      <div class="sim-result">
+        <div class="sim-row"><span class="sim-row-label">EC2 idle cost/month</span><span id="r1" style="color:var(--warn)">$0</span></div>
+        <div class="sim-row"><span class="sim-row-label">Orphaned EBS/month</span><span id="r2" style="color:var(--warn)">$0</span></div>
+        <div class="sim-row"><span class="sim-row-label">Lambda waste/month</span><span id="r3" style="color:var(--warn)">$0</span></div>
+        <div class="sim-row"><span class="sim-row-label">RDS idle cost/month</span><span id="r4" style="color:var(--warn)">$0</span></div>
+        <div class="sim-row"><span class="sim-row-label">S3 overprovisioning</span><span id="r5" style="color:var(--warn)">$0</span></div>
+        <div class="sim-total">
+          <div class="sim-total-label">TOTAL MONTHLY WASTE</div>
+          <div class="sim-total-num" id="total">$0</div>
+        </div>
+        <div class="sim-saved">
+          <div class="sim-saved-label">FINOPS AI WOULD RECOVER (92%)</div>
+          <div class="sim-saved-num" id="saved">$0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EMAIL REPORT DEMO -->
+<section id="email-demo">
+  <div class="section-inner">
+    <span class="section-tag reveal">Weekly Report</span>
+    <h2 class="section-title reveal">Your inbox, every Sunday at 8AM</h2>
+    <p class="section-sub reveal">Plain-English explanation of every anomaly detected, action taken, and dollar saved — delivered as a structured email report.</p>
+    <div class="email-mockup reveal">
+      <div class="email-topbar">
+        <div class="dot r"></div>
+        <div class="dot y"></div>
+        <div class="dot g"></div>
+        <span class="email-chrome-title">FinOps AI — Weekly Intelligence Report</span>
+      </div>
+      <div class="email-body">
+        <div class="email-from">
+          <div class="email-avatar">FA</div>
+          <div class="email-meta">
+            <div class="email-sender">FinOps AI Autopilot &lt;reports@finopsai.io&gt;</div>
+            <div class="email-time">Sunday, 08:00 AM · Week ending Mar 23</div>
+          </div>
+        </div>
+        <div class="email-subject">Weekly Report — $2,840 recovered · 3 anomalies resolved</div>
+        <div class="email-content">
+          Your cloud infrastructure was monitored continuously this week across AWS, Azure and GCP. The behavioural engine detected <strong style="color:var(--warn)">3 anomalous spending patterns</strong> and executed <strong style="color:var(--accent)">6 automated remediations</strong> without requiring engineer intervention.
+        </div>
+        <div class="email-alert-row">
+          <div class="email-alert danger">
+            <div class="email-alert-title">Lambda Retry Storm — EC2 / us-east-1</div>
+            <div class="email-alert-text">Function order-processor invoked 14,200× in 18 minutes due to RDS downstream timeout. Concurrency capped to 100. Cost contained. Estimated loss prevented: $680.</div>
+          </div>
+          <div class="email-alert success">
+            <div class="email-alert-title">Action taken: Auto-remediated</div>
+            <div class="email-alert-text">Concurrency limit applied at 02:34 AM Saturday. Engineer review logged. Root cause: missing circuit breaker on db connection pool.</div>
+          </div>
+        </div>
+        <div class="email-alert-row">
+          <div class="email-alert danger">
+            <div class="email-alert-title">Idle EC2 Cluster — Dev environment</div>
+            <div class="email-alert-text">6× m5.xlarge instances running at 2% CPU since Thursday. No active deployment or traffic. Weekend idle pattern confirmed.</div>
+          </div>
+          <div class="email-alert success">
+            <div class="email-alert-title">Action taken: Instances stopped</div>
+            <div class="email-alert-text">All 6 instances stopped Friday 23:00. Resume schedule set for Monday 08:00. Estimated saving this weekend: $340.</div>
+          </div>
+        </div>
+        <div class="email-savings-box">
+          <div>
+            <div class="email-savings-label">Total savings this week</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:4px;">Reinvested into 1-year EC2 Reserved Instance</div>
+          </div>
+          <div class="email-savings-num">$2,840</div>
+        </div>
+        <a href="#" class="email-cta">View Full Dashboard</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">FinOps<span>AI</span></div>
+  <div class="footer-text">Behavioural cloud intelligence. AWS · Azure · GCP</div>
+  <div class="footer-bottom">
+    <span>Built for PS3 — FinOps Autopilot Hackathon</span>
+    <span>Detect · Explain · Fix · Reinvest</span>
+  </div>
+</footer>
+
+<script>
+/* ---- DOT GRID ---- */
+(function(){
+  const canvas = document.getElementById('dot-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, dots=[], mx=0, my=0;
+  const SPACING=36, RADIUS=120, BASE_COLOR='rgba(0,148,255,', HOVER_COLOR='rgba(0,229,160,';
+
+  function resize(){
+    W=canvas.width=window.innerWidth;
+    H=canvas.height=window.innerHeight;
+    dots=[];
+    for(let x=SPACING/2;x<W;x+=SPACING)
+      for(let y=SPACING/2;y<H;y+=SPACING)
+        dots.push({x,y});
+  }
+
+  window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  window.addEventListener('resize',resize);
+  resize();
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    dots.forEach(d=>{
+      const dist=Math.hypot(d.x-mx,d.y-my);
+      const t=Math.max(0,1-dist/RADIUS);
+      const size=1.5+t*3;
+      if(t>0){
+        ctx.fillStyle=HOVER_COLOR+(0.15+t*0.7)+')';
+      } else {
+        ctx.fillStyle=BASE_COLOR+'0.18)';
+      }
+      ctx.beginPath();
+      ctx.arc(d.x,d.y,size,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ---- SCROLL REVEAL ---- */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+/* ---- COUNTERS ---- */
+function animateCounter(el,target,suffix,duration=1800){
+  let start=null;
+  function step(ts){
+    if(!start)start=ts;
+    const p=Math.min((ts-start)/duration,1);
+    const ease=1-Math.pow(1-p,3);
+    el.textContent=Math.round(ease*target)+suffix;
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+const heroObs=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting){
+    animateCounter(document.getElementById('counter1'),12400,'$');
+    animateCounter(document.getElementById('counter2'),38,'%');
+    animateCounter(document.getElementById('counter3'),2400,'kg');
+    animateCounter(document.getElementById('counter4'),1200,'');
+    heroObs.disconnect();
+  }
+},{threshold:0.3});
+heroObs.observe(document.getElementById('hero'));
+
+/* ---- TREE ANIMATION ---- */
+function makeTree(canvasId, numLeaves, leafColor, trunkColor, foliageColor){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.parentElement.offsetWidth||300;
+  canvas.height=300;
+  const W=canvas.width, H=canvas.height;
+
+  function drawTree(){
+    ctx.clearRect(0,0,W,H);
+    // Ground
+    ctx.fillStyle='rgba(255,255,255,0.03)';
+    ctx.fillRect(0,H-20,W,20);
+    // Trunk
+    ctx.fillStyle=trunkColor;
+    ctx.fillRect(W/2-10,H-20-80,20,80);
+    // Branches
+    ctx.strokeStyle=trunkColor;
+    ctx.lineWidth=6;
+    [[W/2,H-100,W/2-60,H-180],[W/2,H-100,W/2+60,H-180],[W/2-60,H-180,W/2-90,H-240],[W/2+60,H-180,W/2+90,H-240]].forEach(([x1,y1,x2,y2])=>{
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    });
+    // Foliage blobs
+    const blobs=[[W/2,H-240,52],[W/2-70,H-210,38],[W/2+70,H-210,38],[W/2-40,H-270,30],[W/2+40,H-270,30],[W/2,H-290,28]];
+    blobs.forEach(([x,y,r])=>{
+      ctx.fillStyle=foliageColor;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    });
+  }
+
+  let leaves=[];
+  function spawnLeaf(){
+    leaves.push({
+      x:W/2+(Math.random()-0.5)*100,
+      y:H-240+(Math.random()-0.5)*60,
+      vx:(Math.random()-0.5)*1.5,
+      vy:0.4+Math.random()*0.8,
+      rot:Math.random()*360,
+      vrot:(Math.random()-0.5)*4,
+      alpha:0.9+Math.random()*0.1,
+      size:7+Math.random()*6,
+      color:leafColor
+    });
+  }
+
+  let frameCount=0;
+  const spawnRate=Math.max(1,Math.round(60/(numLeaves/3)));
+
+  function animate(){
+    requestAnimationFrame(animate);
+    frameCount++;
+    if(frameCount%spawnRate===0) spawnLeaf();
+    drawTree();
+    leaves=leaves.filter(l=>l.alpha>0.02);
+    leaves.forEach(l=>{
+      l.x+=l.vx;l.y+=l.vy;l.rot+=l.vrot;l.alpha-=0.003;
+      ctx.save();
+      ctx.globalAlpha=l.alpha;
+      ctx.translate(l.x,l.y);
+      ctx.rotate(l.rot*Math.PI/180);
+      ctx.fillStyle=l.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-l.size/2);
+      ctx.bezierCurveTo(l.size/2,-l.size/2,l.size/2,l.size/2,0,l.size/2);
+      ctx.bezierCurveTo(-l.size/2,l.size/2,-l.size/2,-l.size/2,0,-l.size/2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  animate();
+}
+
+const treeObs=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting){
+    makeTree('tree-bad',20,'#ff4757','#5a3a1a','#2d6a2d');
+    makeTree('tree-good',3,'#00e5a0','#5a3a1a','#1a8a4a');
+    treeObs.disconnect();
+  }
+},{threshold:0.1});
+treeObs.observe(document.getElementById('trees'));
+
+/* ---- CHARTS ---- */
+Chart.defaults.color='#5a7080';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family="'DM Sans', sans-serif";
+
+const chartObs=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting){
+    buildCharts();
+    chartObs.disconnect();
+  }
+},{threshold:0.1});
+chartObs.observe(document.getElementById('charts'));
+
+function buildCharts(){
+  // Chart 1: AWS Service Savings (Bar)
+  new Chart(document.getElementById('chart1'),{
+    type:'bar',
+    data:{
+      labels:['EC2','S3','Lambda','RDS','EBS','CloudFront'],
+      datasets:[
+        {label:'Before',data:[1200,340,890,760,280,140],backgroundColor:'rgba(255,71,87,0.5)',borderRadius:4},
+        {label:'After',data:[380,280,140,190,40,100],backgroundColor:'rgba(0,229,160,0.6)',borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#5a7080',font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:'#5a7080'},grid:{display:false}},
+        y:{ticks:{color:'#5a7080',callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  // Chart 2: Weekly Trend (Line)
+  new Chart(document.getElementById('chart2'),{
+    type:'line',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        {label:'Without AI',data:[420,480,390,510,460,480,500],borderColor:'#ff4757',backgroundColor:'rgba(255,71,87,0.05)',tension:0.4,fill:true,pointRadius:3},
+        {label:'With AI',data:[420,290,210,180,160,140,130],borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,0.05)',tension:0.4,fill:true,pointRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#5a7080',font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:'#5a7080'},grid:{display:false}},
+        y:{ticks:{color:'#5a7080',callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  // Chart 3: Multi-Cloud Waste Heatmap (stacked bar)
+  new Chart(document.getElementById('chart3'),{
+    type:'bar',
+    data:{
+      labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets:[
+        {label:'AWS',data:[1800,1600,900,800,700,650,600,580,500,480,420,390],backgroundColor:'rgba(255,165,2,0.7)',borderRadius:3},
+        {label:'Azure',data:[600,500,400,350,300,280,250,230,200,190,170,150],backgroundColor:'rgba(0,148,255,0.6)',borderRadius:3},
+        {label:'GCP',data:[400,380,300,260,220,200,180,160,140,120,100,90],backgroundColor:'rgba(0,229,160,0.5)',borderRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#5a7080',font:{size:11}}}},
+      scales:{
+        x:{stacked:true,ticks:{color:'#5a7080'},grid:{display:false}},
+        y:{stacked:true,ticks:{color:'#5a7080',callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  // Chart 4: Anomaly Types (Doughnut)
+  new Chart(document.getElementById('chart4'),{
+    type:'doughnut',
+    data:{
+      labels:['Idle EC2','Lambda Storm','Orphan EBS','Over-prov RDS','Zombie Storage'],
+      datasets:[{data:[35,22,18,15,10],backgroundColor:['#ff4757','#ffa502','#00e5a0','#0094ff','#a29bfe'],borderWidth:0}]
+    },
+    options:{
+      responsive:true,cutout:'68%',
+      plugins:{legend:{position:'right',labels:{color:'#5a7080',font:{size:11},padding:12}}}
+    }
+  });
+
+  // Chart 5: Savings reinvested (Line area)
+  new Chart(document.getElementById('chart5'),{
+    type:'line',
+    data:{
+      labels:['W1','W2','W3','W4','W5','W6','W7','W8'],
+      datasets:[
+        {label:'Cumulative savings',data:[280,620,1050,1640,2300,3100,4100,5200],borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#00e5a0'}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#5a7080',font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:'#5a7080'},grid:{display:false}},
+        y:{ticks:{color:'#5a7080',callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+}
+
+/* ---- LOSS SIMULATOR ---- */
+const sliders=[
+  {id:'s1',vId:'v1',rId:'r1',rate:0.096,label:'hrs',mult:4.33},  // EC2 $0.096/hr * weeks
+  {id:'s2',vId:'v2',rId:'r2',rate:11.0,label:'vols',mult:1},     // EBS $11/vol/mo
+  {id:'s3',vId:'v3',rId:'r3',rate:0.0002,label:'events',mult:30},// Lambda per event * days
+  {id:'s4',vId:'v4',rId:'r4',rate:180,label:'inst',mult:1},      // RDS $180/inst/mo
+  {id:'s5',vId:'v5',rId:'r5',rate:0.023,label:'GB',mult:1}       // S3 $0.023/GB/mo
+];
+
+function calcSim(){
+  let total=0;
+  sliders.forEach(s=>{
+    const val=parseFloat(document.getElementById(s.id).value);
+    document.getElementById(s.vId).textContent=val;
+    const cost=Math.round(val*s.rate*s.mult);
+    document.getElementById(s.rId).textContent='$'+cost.toLocaleString();
+    total+=cost;
+  });
+  document.getElementById('total').textContent='$'+total.toLocaleString();
+  document.getElementById('saved').textContent='$'+Math.round(total*0.92).toLocaleString();
+}
+
+sliders.forEach(s=>{
+  document.getElementById(s.id).addEventListener('input',calcSim);
+});
+calcSim();
+</script>
+</body>
+</html>
